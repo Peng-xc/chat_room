@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>748</width>
-    <height>552</height>
+    <height>496</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,7 +17,7 @@
    <property name="geometry">
     <rect>
      <x>0</x>
-     <y>40</y>
+     <y>10</y>
      <width>741</width>
      <height>361</height>
     </rect>
@@ -29,10 +29,10 @@
   <widget class="QPlainTextEdit" name="edtMsg">
    <property name="geometry">
     <rect>
-     <x>0</x>
-     <y>430</y>
+     <x>10</x>
+     <y>390</y>
      <width>621</width>
-     <height>87</height>
+     <height>91</height>
     </rect>
    </property>
   </widget>
@@ -40,13 +40,26 @@
    <property name="geometry">
     <rect>
      <x>640</x>
-     <y>430</y>
+     <y>390</y>
      <width>93</width>
-     <height>91</height>
+     <height>41</height>
     </rect>
    </property>
    <property name="text">
     <string>发送</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="btnSendFile">
+   <property name="geometry">
+    <rect>
+     <x>640</x>
+     <y>440</y>
+     <width>91</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>发送文件</string>
    </property>
   </widget>
  </widget>

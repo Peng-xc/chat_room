@@ -12,6 +12,8 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <list>
+#include <iostream>
+#include <string>
 
 
 typedef struct 
@@ -22,6 +24,20 @@ typedef struct
 
 } client_info;
 
+
+enum MessageType {
+    MSG_TYPE_TEXT = 0,
+    MSG_TYPE_FILE = 1
+};
+
+// 消息头结构（与服务器一致）
+#pragma pack(push,1)
+struct MessageHeader {
+    MessageType msg_type;
+    uint32_t data_len;
+    char filename[256];
+};
+#pragma pack(pop)
 
 
 std::list<int> clients;
@@ -143,29 +159,70 @@ void* client_communication(void* arg)
 	pthread_rwlock_unlock(&rwl);
 
 	// 第 5 步：收发数据
-	char msg[1001];
-	int ret;
+	char msg[1001], buff[4 * 1024];
+	MessageHeader header;
+	int ret, to_recv;
+	uint32_t total_ret = 0;
 
 	while(1)
 	{
-		ret = recv(ci->sock_conn, msg, sizeof(msg)-1, 0);
+		ret = recv(ci->sock_conn, &header, sizeof(header), 0);
 		//ret = recv_line(ci->sock_conn, msg, sizeof(msg));
 
 		if(ret <= 0) break;
 
-		printf("\n客户端(%s:%hu)说：%s\n", ci->ip, ci->port, msg);
-
-		pthread_rwlock_rdlock(&rwl);
-
-		for(int sock : clients)
+		if(header.msg_type == MSG_TYPE_FILE)
 		{
-			if(sock != ci->sock_conn)  // 不发送给当前客户端
+			pthread_rwlock_rdlock(&rwl);
+			for(int sock : clients)
 			{
-				send(sock, msg, ret, 0);
+				if(sock != ci->sock_conn)  // 不发送给当前客户端
+				{
+					send(sock, &header, sizeof(header), 0);
+				}
 			}
-		}
+			pthread_rwlock_unlock(&rwl);
 
-		pthread_rwlock_unlock(&rwl);	
+			std::cout << header.filename << " " << header.data_len << std::endl;
+			pthread_rwlock_rdlock(&rwl);
+			while(total_ret < header.data_len)
+			{
+				to_recv = (header.data_len - total_ret < sizeof(buff))? header.data_len - total_ret : sizeof(buff);
+
+				ret = recv(ci->sock_conn, &buff, to_recv, 0);
+				if(ret <= 0) break;
+				total_ret += ret;
+
+				for(int sock: clients)
+				{
+					if(sock != ci->sock_conn)
+					{
+						send(sock, buff, ret, 0);
+					}
+				}
+			}
+			pthread_rwlock_unlock(&rwl);
+		}
+		else if(header.msg_type == MSG_TYPE_TEXT)
+		{
+			ret = recv(ci->sock_conn, &msg, sizeof(msg), 0);
+
+                	if(ret <= 0) break;
+			
+			printf("\n客户端(%s:%hu)说：%s\n", ci->ip, ci->port, msg);
+			pthread_rwlock_rdlock(&rwl);
+
+			for(int sock : clients)
+			{
+				if(sock != ci->sock_conn)  // 不发送给当前客户端
+				{
+					send(sock, &header, sizeof(header), 0);
+					send(sock, msg, ret, 0);
+				}
+			}
+
+			pthread_rwlock_unlock(&rwl);
+		}
 	}
 
 
